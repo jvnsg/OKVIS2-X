@@ -17,7 +17,6 @@
  * @author Andreas Forster
  */
  
-#include <cmath>
 #include <glog/logging.h>
 #include <okvis/ros2/Subscriber.hpp>
 #include <okvis/ros2/PointCloudUtilities.hpp>
@@ -204,8 +203,6 @@ void Subscriber::lidarCallback(const sensor_msgs::msg::PointCloud2& msg){
     pcl::fromPCLPointCloud2(pcl_pc2,*temp_cloud);
 
     for (const auto& pt : *temp_cloud){
-      if(!std::isfinite(pt.x) || !std::isfinite(pt.y) || !std::isfinite(pt.z)) continue;
-      if(pt.x*pt.x + pt.y*pt.y + pt.z*pt.z < 1e-6f) continue;
       ray << pt.x, pt.y, pt.z;
       if(!seInterface_->addLidarMeasurement(t, ray)) LOG(WARNING) << "Dropped last lidar measurement from SubmappingInterface.";
       viInterface_->addLidarMeasurement(t, ray);

@@ -19,7 +19,6 @@
 #ifndef INCLUDE_OKVIS_PCL_UTILITIES_HPP_
 #define INCLUDE_OKVIS_PCL_UTILITIES_HPP_
 
-#include <cmath>
 #include <string>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
@@ -57,10 +56,7 @@ inline void blk_lidar2points(const sensor_msgs::msg::PointCloud2& msg,
   sensor_msgs::PointCloud2ConstIterator<uint32_t> iter_stamp_high(msg, "stamp_high"), iter_stamp_low(msg, "stamp_low");
 
   for(; iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z, ++iter_stamp_high, ++iter_stamp_low) {
-    const float x = *iter_x, y = *iter_y, z = *iter_z;
-    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) continue;
-    if(x*x + y*y + z*z < 1e-6f) continue;
-    rays.push_back(Eigen::Vector3d(x, y, z));
+    rays.push_back(Eigen::Vector3d(*iter_x, *iter_y, *iter_z));
     okvis::Time ts;
     ts.fromNSec((static_cast<uint64_t>(*iter_stamp_high) << 32) | *iter_stamp_low);
     timestamps.push_back(ts);
@@ -81,10 +77,7 @@ inline void hesai_lidar2points(const sensor_msgs::msg::PointCloud2& msg,
   sensor_msgs::PointCloud2ConstIterator<double> iter_stamp(msg, "timestamp");
 
   for(; iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z, ++iter_stamp) {
-    const float x = *iter_x, y = *iter_y, z = *iter_z;
-    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) continue;
-    if(x*x + y*y + z*z < 1e-6f) continue;
-    rays.push_back(Eigen::Vector3d(x, y, z));
+    rays.push_back(Eigen::Vector3d(*iter_x, *iter_y, *iter_z));
     okvis::Time ts;
     ts.fromSec(*iter_stamp);
     timestamps.push_back(ts);
