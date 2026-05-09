@@ -1,0 +1,107 @@
+%YAML:1.0
+# Configuration template for OKVIS2-X with a RoboSense M1 Plus solid-state LiDAR.
+#
+# The M1 Plus point cloud (rslidar_sdk XYZIRT mode) contains a per-point double
+# "timestamp" field (absolute seconds), which is detected automatically by the
+# lidarCallback and parsed with the same path as Hesai sensors.
+#
+# Steps to adapt this file for your rig:
+#  1. Replace the camera intrinsics/extrinsics with your calibration results.
+#  2. Set T_SL to the extrinsic transform from IMU {S} to LiDAR {L}.
+#     Use a calibration tool (e.g. kalibr, targetless_calibration) to obtain it.
+#  3. Tune IMU noise parameters to match your specific IMU.
+#  4. Publish LiDAR data on /okvis/lidar and IMU data on /okvis/imu0.
+#     Ensure rslidar_sdk is configured with point_type XYZIRT for per-point timestamps.
+
+cameras:
+  - T_SC:
+       [1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0]
+    image_dimension: [640, 480]
+    distortion_coefficients: [0.0, 0.0, 0.0, 0.0]
+    distortion_type: equidistant
+    focal_length: [320.0, 320.0]
+    principal_point: [320.0, 240.0]
+    cam_model: pinhole
+    camera_type: gray
+    mapping_rectification: false
+    slam_use: okvis
+
+camera_parameters:
+  timestamp_tolerance: 0.005
+  sync_cameras: [0]
+  image_delay: 0.0
+  online_calibration:
+    do_extrinsics: true
+    do_extrinsics_final_ba: true
+    sigma_r: 0.01
+    sigma_alpha: 0.05
+    sigma_r_final_ba: 0.02
+    sigma_alpha_final_ba: 0.1
+  fov_scale: 1.0
+
+imu_parameters:
+  use: true
+  a_max: 176.0
+  g_max: 7.8
+  sigma_g_c: 0.004
+  sigma_a_c: 0.02
+  sigma_bg: 0.01
+  sigma_ba: 0.1
+  sigma_gw_c: 0.0002
+  sigma_aw_c: 0.002
+  g: 9.81007
+  g0: [0.0, 0.0, 0.0]
+  a0: [0.0, 0.0, 0.0]
+  s_a: [1.0, 1.0, 1.0]
+  T_BS:
+    [1.0, 0.0, 0.0, 0.0,
+     0.0, 1.0, 0.0, 0.0,
+     0.0, 0.0, 1.0, 0.0,
+     0.0, 0.0, 0.0, 1.0]
+
+frontend_parameters:
+  detection_threshold: 50.0
+  absolute_threshold: 20.0
+  matching_threshold: 60.0
+  octaves: 0
+  max_num_keypoints: 700
+  keyframe_overlap: 0.6
+  use_cnn: false
+  parallelise_detection: true
+  num_matching_threads: 4
+
+estimator_parameters:
+  num_keyframes: 5
+  num_loop_closure_frames: 5
+  num_imu_frames: 3
+  do_loop_closures: true
+  do_final_ba: true
+  enforce_realtime: false
+  realtime_min_iterations: 3
+  realtime_max_iterations: 10
+  realtime_time_limit: 0.035
+  realtime_num_threads: 4
+  full_graph_iterations: 15
+  full_graph_num_threads: 2
+  p_dbow: 0.4
+  drift_percentage_heuristic: 1.35
+
+output_parameters:
+  display_topview: true
+  display_matches: false
+  display_overhead: false
+  enable_submapping: true
+
+# LiDAR parameters for the RoboSense M1 Plus
+lidar:
+  # M1 Plus angular resolution: ~0.2 deg both axes (typical scan pattern)
+  elevation_resolution_angle: 0.2
+  azimuth_resolution_angle: 0.2
+  # Extrinsics IMU {S} <-> LiDAR {L} — replace with your calibration result
+  T_SL: [1.0, 0.0, 0.0, 0.0,
+         0.0, 1.0, 0.0, 0.0,
+         0.0, 0.0, 1.0, 0.0,
+         0.0, 0.0, 0.0, 1.0]

@@ -1,0 +1,53 @@
+%YAML:1.2
+# SuperEight2 submapping configuration for the RoboSense M1 Plus solid-state LiDAR.
+#
+# Key differences from a 360° rotating LiDAR setup:
+#  - The M1 Plus has a limited FOV (~120° H x ~25° V), so submaps overlap less.
+#    submap_overlap_ratio is reduced accordingly.
+#  - submap_min_frames is lowered to allow submap creation with the sparser coverage.
+#  - far_plane is set conservatively; the M1 Plus can reach ~150 m but indoor/outdoor
+#    performance varies — raise it if operating outdoors with clear targets.
+#  - voxel_grid_resolution and map resolution are tuned for the M1 Plus range accuracy (~2 cm).
+
+general:
+  results_directory:          "/home/"
+  write_mesh_output: true
+
+  sensor_measurement_downsampling: 1
+  depth_image_resolution_downsampling: 1
+
+  # Submapping — tuned for limited-FOV solid-state LiDAR
+  submap_kf_threshold: 1
+  submap_overlap_ratio: 0.2   # lower than 360° LiDAR due to narrow FOV
+  submap_min_frames: 20       # fewer frames needed per submap
+
+  # Alignment
+  use_map_to_map_factors: true
+  use_map_to_live_factors: true
+  n_factors_per_state: 100
+  voxel_grid_resolution: 0.05
+  sensor_error: 0.02          # M1 Plus typical range noise ~2 cm
+
+  # Range limits — M1 Plus min range ~0.05 m, practical max ~100 m indoors
+  near_plane: 0.5
+  far_plane: 50.0
+
+map:
+  dim:  [51.2, 51.2, 51.2]
+  res:  0.05
+
+data:
+  surface_boundary:           0
+  min_occupancy:              -100
+  max_occupancy:               100
+  log_odd_min:                -5.015
+  log_odd_max:                 5.015
+  fs_integr_scale:            1
+  const_surface_thickness:    false
+  uncertainty_model:          linear
+  tau_min_factor:             3
+  tau_max_factor:             12
+  k_tau:                      0.05
+  sigma_min_factor:           1
+  sigma_max_factor:           3
+  k_sigma:                    0.05

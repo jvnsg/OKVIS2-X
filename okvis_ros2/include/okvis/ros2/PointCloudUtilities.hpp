@@ -19,6 +19,7 @@
 #ifndef INCLUDE_OKVIS_PCL_UTILITIES_HPP_
 #define INCLUDE_OKVIS_PCL_UTILITIES_HPP_
 
+#include <cmath>
 #include <string>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
@@ -42,37 +43,35 @@ bool has_field(const sensor_msgs::msg::PointCloud2& pointcloud, const std::strin
 }
 
 /**
- * @ brief Get point-wise timestamps and measurements for BLK2FLY type PointCloud msgs
+ * @ brief Get point-wise timestamps and measurements for BLK2FLY type PointCloud msgs.
+ * Invalid (NaN or zero-range) points are skipped.
  */
 inline void blk_lidar2points(const sensor_msgs::msg::PointCloud2& msg,
                              std::vector<okvis::Time, Eigen::aligned_allocator<okvis::Time>>& timestamps,
-                             std::vector<Eigen::Vector3d, Eigen::aligned_allocator<Eigen::Vector3d>>& rays) 
+                             std::vector<Eigen::Vector3d, Eigen::aligned_allocator<Eigen::Vector3d>>& rays)
 {
-
   timestamps.reserve(msg.width * msg.height);
   rays.reserve(msg.width * msg.height);
 
   sensor_msgs::PointCloud2ConstIterator<float> iter_x(msg, "x"), iter_y(msg, "y"), iter_z(msg,"z");
   sensor_msgs::PointCloud2ConstIterator<uint32_t> iter_stamp_high(msg, "stamp_high"), iter_stamp_low(msg, "stamp_low");
-  size_t counter=0;
-  while (iter_x != iter_x.end()){
-    rays.push_back(Eigen::Vector3d(*iter_x, *iter_y, *iter_z));
+
+  for(; iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z, ++iter_stamp_high, ++iter_stamp_low) {
+    const float x = *iter_x, y = *iter_y, z = *iter_z;
+    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) continue;
+    if(x*x + y*y + z*z < 1e-6f) continue;
+    rays.push_back(Eigen::Vector3d(x, y, z));
     okvis::Time ts;
     ts.fromNSec((static_cast<uint64_t>(*iter_stamp_high) << 32) | *iter_stamp_low);
     timestamps.push_back(ts);
-    ++iter_x;
-    ++iter_y;
-    ++iter_z;
-    if(iter_x != iter_x.end()){
-      ++iter_stamp_low;
-      ++iter_stamp_high;
-    }
-    counter++;
   }
 }
 
 /**
- * @ brief Get point-wise timestamps and measurements for Hesai type PointCloud msgs (Hilti22 SLAM Challenge)
+ * @ brief Get point-wise timestamps and measurements for PointCloud msgs with a per-point
+ * double "timestamp" field (absolute seconds). Handles Hesai (Hilti22 SLAM Challenge) and
+ * RoboSense M1 Plus (rslidar_sdk XYZIRT point type) among others.
+ * Invalid (NaN or zero-range) points are skipped.
  */
 inline void hesai_lidar2points(const sensor_msgs::msg::PointCloud2& msg,
                                std::vector<okvis::Time, Eigen::aligned_allocator<okvis::Time>>& timestamps,
@@ -81,17 +80,14 @@ inline void hesai_lidar2points(const sensor_msgs::msg::PointCloud2& msg,
   sensor_msgs::PointCloud2ConstIterator<float> iter_x(msg, "x"), iter_y(msg, "y"), iter_z(msg,"z");
   sensor_msgs::PointCloud2ConstIterator<double> iter_stamp(msg, "timestamp");
 
-  while (iter_x != iter_x.end()){
-    rays.push_back(Eigen::Vector3d(*iter_x, *iter_y, *iter_z));
+  for(; iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z, ++iter_stamp) {
+    const float x = *iter_x, y = *iter_y, z = *iter_z;
+    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) continue;
+    if(x*x + y*y + z*z < 1e-6f) continue;
+    rays.push_back(Eigen::Vector3d(x, y, z));
     okvis::Time ts;
     ts.fromSec(*iter_stamp);
     timestamps.push_back(ts);
-    ++iter_x;
-    ++iter_y;
-    ++iter_z;
-    if(iter_x != iter_x.end()){
-      ++iter_stamp;
-    }
   }
 }
 
